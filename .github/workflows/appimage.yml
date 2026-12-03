@@ -32,14 +32,14 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Install git before checkout
+        run: pacman -Sy --noconfirm --needed git
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           submodules: true
           ref: ${{ inputs.ref }}
-      - name: Prepare git
-        run: |
-          pacman -Sy --noconfirm --needed git
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Trust checkout directory
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Preparing container
         uses: pkgforge-dev/anylinux-setup-action@b2d1ce4216f71162e00ae58fa11ee9aeb723d0d5 # v5
       - name: Install dependencies
