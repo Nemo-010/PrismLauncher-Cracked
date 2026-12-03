@@ -1,0 +1,56 @@
+name: Anylinux AppImage
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: Git ref to build
+        type: string
+        required: false
+        default: ''
+      version:
+        description: Version to build, from the release tag
+        type: string
+        required: false
+
+permissions: {}
+
+jobs:
+  build:
+    name: AppImage (${{ matrix.arch }})
+    runs-on: ${{ matrix.runs-on }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runs-on: ubuntu-latest
+          - arch: aarch64
+            runs-on: ubuntu-24.04-arm
+    container: ghcr.io/pkgforge-dev/archlinux:latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          submodules: true
+          ref: ${{ inputs.ref }}
+      - name: Preparing container
+        uses: pkgforge-dev/anylinux-setup-action@b2d1ce4216f71162e00ae58fa11ee9aeb723d0d5 # v5
+      - name: Install dependencies
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [ -n "$VERSION" ]; then
+            printf '%s\n' "$VERSION" > "$HOME/version"
+            export DEVEL_RELEASE=1
+          fi
+          /bin/sh ./appimage/get-dependencies.sh
+      - name: Make AppImage
+        run: /bin/sh ./appimage/make-appimage.sh
+      - name: Upload artifact
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: AppImage-${{ matrix.arch }}
+          path: dist

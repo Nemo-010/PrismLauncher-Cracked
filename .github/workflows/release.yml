@@ -6,6 +6,15 @@ on:
 permissions: {}
 
 jobs:
+  appimage:
+    name: Anylinux AppImage
+    uses: ./.github/workflows/appimage.yml
+    with:
+      ref: ${{ github.ref }}
+      version: ${{ github.ref_name }}
+    permissions:
+      contents: read
+
   build_release:
     name: Build Release
     uses: ./.github/workflows/build.yml
@@ -21,7 +30,7 @@ jobs:
     secrets: inherit
 
   create_release:
-    needs: build_release
+    needs: [build_release, appimage]
     permissions:
       contents: write
     runs-on: ubuntu-slim
@@ -35,6 +44,10 @@ jobs:
           path: "PrismLauncher-source"
       - name: Download artifacts
         uses: actions/download-artifact@v8
+      - name: Rename AppImages
+        run: |
+          mkdir -p appimages
+          find AppImage-* -type f -name 'Prism_Launcher*.AppImage*' -exec cp {} appimages/ \;
       - name: Grab and store version
         run: |
           tag_name=$(echo ${{ github.ref }} | grep -oE "[^/]+$")
@@ -108,3 +121,5 @@ jobs:
             PrismLauncher-macOS-${{ env.VERSION }}.zip
             PrismLauncher-macOS-${{ env.VERSION }}.dmg
             PrismLauncher-${{ env.VERSION }}.tar.gz
+            appimages/Prism_Launcher-*.AppImage
+            appimages/Prism_Launcher-*.AppImage.zsync
